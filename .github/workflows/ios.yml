@@ -25,12 +25,12 @@ jobs:
 
       - name: 🧠 3. AI 大脑转化与物理注入
         run: |
-          pip install ultralytics coremltools
+          pip install "numpy<=2.3.5" "ultralytics==8.4.51" "coremltools==8.3.0"
           # 验证 best.pt 是否存在
           if [ -f "best.pt" ]; then
             echo "🎯 发现 best.pt，开始炼化苹果原生灵魂..."
             # 转化 CoreML (包含 NMS 算法)
-            python -c "from ultralytics import YOLO; model = YOLO('best.pt'); model.export(format='coreml', nms=True, imgsz=640)"
+            YOLO_AUTOINSTALL=false python -c "from ultralytics import YOLO; model = YOLO('best.pt'); model.export(format='coreml', nms=True, imgsz=640)"
             # 编译为 M2 ANE 专用的二进制文件夹
             xcrun coremlcompiler compile best.mlpackage .
             
