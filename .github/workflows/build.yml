@@ -36,7 +36,7 @@ jobs:
           pip install ultralytics coremltools
           
           # Python 转化：生成苹果原生架构并固化 NMS 算法
-          python -c "from ultralytics import YOLO; model = YOLO('best.pt'); model.export(format='coreml', nms=True, imgsz=416)"
+          python -c "from ultralytics import YOLO; model = YOLO('best.pt'); model.export(format='coreml', nms=True, imgsz=640)"
           
           # 苹果原生编译：将模型彻底压制为 ANE 底层二进制文件
           xcrun coremlcompiler compile best.mlpackage .

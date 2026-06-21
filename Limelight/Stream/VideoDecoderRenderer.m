@@ -21,9 +21,9 @@
 // ⚙️ 炼丹师专属调参区
 // ==========================================================
 // 降低阈值以提高灵敏度（原 0.45 -> 现 0.28）
-#define AI_CONFIDENCE_THRESHOLD 0.28f
-#define AI_LOCK_CONFIDENCE_THRESHOLD 0.28f
-#define AI_NEW_CONFIDENCE_THRESHOLD 0.38f
+#define AI_CONFIDENCE_THRESHOLD 0.30f
+#define AI_LOCK_CONFIDENCE_THRESHOLD 0.26f
+#define AI_NEW_CONFIDENCE_THRESHOLD 0.45f
 // 瞄准点下压比例（0.20 = 框的中心往下 20%，瞄准胸口）
 #define AI_AIM_OFFSET 0.20f
 // 调试范围框保留显示，但框线外扩绘制，不压住实际取样/OCR 像素。
@@ -156,7 +156,7 @@ static const CFTimeInterval M2_HUD_MAIN_INTERVAL = 0.10;
 static const CFTimeInterval M2_HUD_ATTACHMENT_INTERVAL = 1.0 / 30.0;
 static NSString *m2_ai_debug_text = @"AI waiting";
 static int m2_ai_miss_streak = 0;
-static const int M2_AI_HOLD_MISSES = 1;
+static const int M2_AI_HOLD_MISSES = 3;
 static BOOL m2_ai_lock_valid = NO;
 static CGFloat m2_ai_lock_x = 0.0;
 static CGFloat m2_ai_lock_y = 0.0;
@@ -816,9 +816,10 @@ static void m2_run_ai(CVImageBufferRef pix, id renderer) {
                     float locked_center_score = 1e10f;
                     NSString *locked_label = @"unknown";
                     NSString *new_label = @"unknown";
-                    CGFloat lockGate = MAX(MAX(m2_ai_scaled_pixels(165.0, w, h_px), m2_ai_lock_bw * 3.0), 90.0);
+                    CGFloat lockGate = MAX(MAX(m2_ai_scaled_pixels(210.0, w, h_px), m2_ai_lock_bw * 4.5), 120.0);
                     CGFloat lockAnchorX = m2_ai_lock_x;
                     CGFloat lockAnchorY = m2_ai_lock_y;
+                    BOOL hadPriorLock = m2_ai_lock_valid;
                     if (m2_ai_lock_valid) {
                         m2_ai_lock_anchor(w, h_px, &lockAnchorX, &lockAnchorY);
                     }
@@ -879,10 +880,11 @@ static void m2_run_ai(CVImageBufferRef pix, id renderer) {
                     NSString *best_label = @"unknown";
                     NSString *best_source = @"none";
                     BOOL targetSelected = NO;
-                    CGFloat switchMargin = m2_ai_scaled_pixels(80.0, w, h_px);
+                    CGFloat switchMargin = m2_ai_scaled_pixels(140.0, w, h_px);
                     BOOL preferCenterCandidate = locked_x != -1 &&
                                                  new_x != -1 &&
                                                  new_conf >= AI_NEW_CONFIDENCE_THRESHOLD &&
+                                                 new_conf >= locked_conf + 0.08f &&
                                                  new_score + (float)(switchMargin * switchMargin) < locked_center_score;
 
                     if (locked_x != -1 && !preferCenterCandidate) {
@@ -910,7 +912,7 @@ static void m2_run_ai(CVImageBufferRef pix, id renderer) {
                     if (targetSelected) {
                         CGFloat filteredX = (CGFloat)best_x;
                         CGFloat filteredY = (CGFloat)best_y;
-                        BOOL smoothTarget = [best_source isEqualToString:@"lock"];
+                        BOOL smoothTarget = hadPriorLock && ![best_source isEqualToString:@"switch"];
                         m2_ai_filter_target((CGFloat)best_x, (CGFloat)best_y, smoothTarget, w, h_px, &filteredX, &filteredY);
                         float rawDx = (float)(best_x - w / 2);
                         float rawDy = (float)(best_y - h_px / 2);
